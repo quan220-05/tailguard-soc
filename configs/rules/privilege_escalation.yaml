@@ -1,0 +1,109 @@
+rules:
+  - id: LNX-PRIV-001
+    title: SUID/SGID Privilege Escalation Modification
+    severity: HIGH
+    mitre_tactic: Privilege Escalation
+    mitre_technique: T1548.001
+    description: Detects setting SUID/SGID bits on binaries (e.g., chmod +s /bin/bash) which can create persistent root backdoors.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.user, fields.exe]
+    conditions:
+      - field: os_type
+        op: eq
+        value: linux
+      - field: event_type
+        op: in
+        value: [privilege_escalation, audit_exec, sudo_exec]
+      - field: raw_log
+        op: regex
+        value: "(chmod\\s+[^\\n]*([ug]?\\+s|47[57][57]|27[57][57])|proctitle=63686d6f6400.*2b73)"
+
+  - id: LNX-PRIV-002
+    title: Sensitive Linux Account or Sudoers File Tampering
+    severity: HIGH
+    mitre_tactic: Privilege Escalation
+    mitre_technique: T1548.003
+    description: Detects direct modification or tampering attempts against /etc/sudoers, /etc/passwd, or /etc/shadow.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.target_file]
+    conditions:
+      - field: os_type
+        op: eq
+        value: linux
+      - field: event_type
+        op: in
+        value: [file_integrity, privilege_escalation, audit_exec]
+      - field: raw_log
+        op: contains
+        value: [/etc/sudoers, /etc/passwd, /etc/shadow]
+
+  - id: LNX-PRIV-003
+    title: Repeated Failed Sudo Authentication Attempts
+    severity: MEDIUM
+    mitre_tactic: Privilege Escalation
+    mitre_technique: T1548.003
+    description: Detects 3 or more failed sudo password attempts by the same user within 2 minutes, indicating potential privilege escalation brute-forcing.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.user]
+    threshold:
+      count: 3
+      window_seconds: 120
+      group_by: [host, fields.user]
+    conditions:
+      - field: os_type
+        op: eq
+        value: linux
+      - field: event_type
+        op: eq
+        value: sudo_auth_failure
+
+  - id: LNX-PRIV-004
+    title: User Added to Privileged Linux Group
+    severity: HIGH
+    mitre_tactic: Privilege Escalation
+    mitre_technique: T1078.003
+    description: Detects adding a user account to high-privilege groups (sudo, root, docker, wheel) via usermod or gpasswd.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.target_user]
+    conditions:
+      - field: os_type
+        op: eq
+        value: linux
+      - field: raw_log
+        op: regex
+        value: "(usermod\\s+.*-(a?G|G)\\s*[^\\n]*(sudo|root|docker|wheel)|gpasswd\\s+-a\\s+\\S+\\s+(sudo|root|docker|wheel)|added\\s+to\\s+group\\s+'?(sudo|root|docker|wheel)'?)"
+
+  - id: WIN-PRIV-001
+    title: Windows Account Created or Added to Administrators Group
+    severity: HIGH
+    mitre_tactic: Persistence
+    mitre_technique: T1098
+    description: Detects Windows Security Event 4720 (user created) or Event 4732 (member added to local security-enabled Administrators group).
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.target_user]
+    conditions:
+      - field: os_type
+        op: eq
+        value: windows
+      - field: fields.event_id
+        op: in
+        value: [4720, 4732]
+
+  - id: WIN-PRIV-002
+    title: Suspicious Encoded or Bypass PowerShell Execution
+    severity: MEDIUM
+    mitre_tactic: Execution
+    mitre_technique: T1059.001
+    description: Detects PowerShell execution using encoded commands, execution-policy bypass, or download cradles.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.user]
+    conditions:
+      - field: os_type
+        op: eq
+        value: windows
+      - field: event_type
+        op: in
+        value: [win_powershell, win_process_create]
+      - field: raw_log
+        op: regex
+        value: "(-enc(odedcommand)?\\s+|ExecutionPolicy\\s+Bypass|DownloadString|Invoke-Expression|\\bIEX\\b)"

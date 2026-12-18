@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TailGuard-SOC — Distributed Edge &amp; Gemma 4 12B Console</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>TailGuard-SOC</h1>
+        <p class="subtitle">24/7 Tailscale Exit-Node &amp; Endpoint Protection • Local Gemma 4 12B Triage</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div id="node-pills" class="node-pills"></div>
+      <div class="controls">
+        <label class="toggle">
+          <input type="checkbox" id="auto-refresh" checked />
+          <span>Auto 5s</span>
+        </label>
+        <button id="btn-simulate" class="btn btn-warn" title="Bắn 6 kịch bản tấn công mẫu vào hệ thống">⚡ Giả lập sự cố</button>
+        <button id="btn-api-key" class="btn btn-ghost" title="Cấu hình X-SOC-API-Key để thao tác Ticket">🔑 API Key</button>
+        <button id="btn-refresh" class="btn btn-primary">↻ Làm mới</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Ticket Đang Mở</span>
+        <strong id="kpi-open" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-high">
+        <span class="kpi-label">Mức HIGH (Nguy hiểm)</span>
+        <strong id="kpi-high" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-medium">
+        <span class="kpi-label">Mức MEDIUM (Cảnh báo)</span>
+        <strong id="kpi-medium" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-low">
+        <span class="kpi-label">Mức LOW (Thông tin)</span>
+        <strong id="kpi-low" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-ai">
+        <span class="kpi-label">Hàng đợi Gemma 4 12B</span>
+        <strong id="kpi-ai" class="kpi-value">0 / 0</strong>
+        <span class="kpi-sub">Đang chờ / Đã phân tích</span>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input id="search-input" type="search" placeholder="Tìm theo Ticket UID, Host, Rule ID, tóm tắt AI..." />
+      <select id="filter-severity">
+        <option value="">Tất cả mức độ</option>
+        <option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="LOW">LOW</option>
+      </select>
+      <select id="filter-status">
+        <option value="">Tất cả trạng thái</option>
+        <option value="OPEN">OPEN</option>
+        <option value="RESOLVED">RESOLVED</option>
+        <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+      </select>
+      <select id="filter-ai">
+        <option value="">Tất cả trạng thái AI</option>
+        <option value="COMPLETED">COMPLETED</option>
+        <option value="PENDING">PENDING</option>
+        <option value="PROCESSING">PROCESSING</option>
+        <option value="FAILED">FAILED</option>
+      </select>
+    </section>
+
+    <section class="workspace">
+      <div class="ticket-list-panel">
+        <div class="panel-header">
+          <h2>Danh sách Security Tickets</h2>
+          <span id="ticket-count-label" class="muted">0 tickets</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Ticket</th>
+                <th>Mức độ</th>
+                <th>Máy / OS</th>
+                <th>Luật cứng &amp; MITRE</th>
+                <th>SL</th>
+                <th>AI Gemma 4</th>
+              </tr>
+            </thead>
+            <tbody id="ticket-tbody">
+              <tr><td colspan="7" class="empty-row">Chưa có Ticket nào.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="detail-panel" id="detail-panel">
+        <div class="detail-placeholder" id="detail-placeholder">
+          <h3>Chọn một Ticket để xem chi tiết</h3>
+          <p>Xem bản diễn giải Raw Log bằng Tiếng Việt từ <strong>Gemma 4 12B</strong> song song với bằng chứng log gốc theo dấu mốc thời gian.</p>
+        </div>
+        <div id="detail-content" class="hidden">
+          <div class="detail-header">
+            <div>
+              <div class="detail-badges">
+                <span id="d-severity" class="badge"></span>
+                <span id="d-status" class="badge badge-neutral"></span>
+                <span id="d-mitre" class="badge badge-mitre"></span>
+              </div>
+              <h2 id="d-title"></h2>
+              <p id="d-meta" class="muted"></p>
+            </div>
+            <div class="detail-actions">
+              <button id="btn-resolve" class="btn btn-success">✓ Đã xử lý</button>
+              <button id="btn-fp" class="btn btn-ghost">Báo giả (FP)</button>
+              <button id="btn-requeue" class="btn btn-ghost">↻ Chạy lại AI</button>
+            </div>
+          </div>
+
+          <div class="card rule-box">
+            <h4>Luật cứng (Deterministic Rule)</h4>
+            <p id="d-rule-desc"></p>
+          </div>
+
+          <div class="card ai-box" id="d-ai-box">
+            <div class="ai-box-header">
+              <h4>Phân tích AI — Gemma 4 12B (Tiếng Việt)</h4>
+              <span id="d-ai-meta" class="muted"></span>
+            </div>
+            <div id="d-ai-body"></div>
+          </div>
+
+          <div class="card raw-box">
+            <h4>Bằng chứng Raw Log gốc (Timestamped Evidence)</h4>
+            <div id="d-events"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

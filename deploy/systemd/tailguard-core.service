@@ -1,0 +1,17 @@
+[Unit]
+Description=TailGuard-SOC Core API & Dashboard (24/7 Edge)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/tailguard-soc
+EnvironmentFile=/opt/tailguard-soc/.env
+ExecStart=/opt/tailguard-soc/.venv/bin/python -m tailguard core
+Restart=always
+RestartSec=5
+MemoryMax=250M
+CPUQuota=40%
+
+[Install]
+WantedBy=multi-user.target

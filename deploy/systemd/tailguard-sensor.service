@@ -1,0 +1,17 @@
+[Unit]
+Description=TailGuard-SOC Ubuntu NUC Exit-Node Passive Sensor
+After=tailguard-core.service
+Wants=tailguard-core.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/tailguard-soc
+EnvironmentFile=/opt/tailguard-soc/.env
+ExecStart=/opt/tailguard-soc/.venv/bin/python -m tailguard agent-linux
+Restart=always
+RestartSec=5
+MemoryMax=150M
+CPUQuota=30%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,76 @@
+rules:
+  - id: PORT-EXP-001
+    title: High-Risk Backdoor or Shell Listening Port Opened
+    severity: HIGH
+    mitre_tactic: Command and Control
+    mitre_technique: T1571
+    description: Detects a new listener on high-risk/backdoor ports (23, 1337, 2375, 4444, 5555, 9001) or spawned by netcat/shell/temp binaries.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.dst_port, fields.exe]
+    conditions:
+      - field: event_type
+        op: eq
+        value: port_listen_new
+      - field: raw_log
+        op: regex
+        value: "(:(23|1337|2375|4444|5555|9001)\\b|\\b(nc|ncat|socat|bash|sh)\\b|/tmp/|/dev/shm/)"
+
+  - id: PORT-EXP-002
+    title: Sensitive Database or Admin Port Exposed on Wildcard Interface
+    severity: HIGH
+    mitre_tactic: Discovery
+    mitre_technique: T1049
+    description: "Detects sensitive database or remote administration ports (445, 3306, 3389, 5432, 5900, 6379, 27017) newly bound to 0.0.0.0 or :: outside localhost/Tailscale."
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.dst_port, fields.bind_addr]
+    conditions:
+      - field: event_type
+        op: eq
+        value: port_listen_new
+      - field: fields.dst_port
+        op: in
+        value: [445, 3306, 3389, 5432, 5900, 6379, 27017]
+      - field: fields.bind_addr
+        op: in
+        value: ["0.0.0.0", "::", "*"]
+
+  - id: PORT-EXP-003
+    title: Unapproved Non-Loopback Listening Port Outside Baseline
+    severity: MEDIUM
+    mitre_tactic: Discovery
+    mitre_technique: T1049
+    description: Detects a newly opened non-loopback TCP/UDP listening port deviating from the host port baseline.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.dst_port]
+    conditions:
+      - field: event_type
+        op: eq
+        value: port_listen_new
+      - field: fields.bind_addr
+        op: not_in
+        value: ["127.0.0.1", "::1"]
+      - field: fields.dst_port
+        op: not_in
+        value: [23, 445, 1337, 2375, 3306, 3389, 4444, 5432, 5555, 5900, 6379, 9001, 27017]
+      - field: raw_log
+        op: not_contains
+        value: ["/tmp/", "/dev/shm/", "ncat", "socat"]
+
+  - id: PORT-EXP-004
+    title: New Localhost-Only Listening Port Outside Baseline
+    severity: LOW
+    mitre_tactic: Discovery
+    mitre_technique: T1049
+    description: "Informational alert for a newly opened loopback-only (127.0.0.1 / ::1) listening port not in the approved host baseline."
+    dedup_window_seconds: 600
+    dedup_fields: [host, fields.dst_port]
+    conditions:
+      - field: event_type
+        op: eq
+        value: port_listen_new
+      - field: fields.bind_addr
+        op: in
+        value: ["127.0.0.1", "::1"]
+      - field: fields.dst_port
+        op: not_in
+        value: [23, 1337, 2375, 4444, 5555, 9001]

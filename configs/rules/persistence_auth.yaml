@@ -1,0 +1,33 @@
+rules:
+  - id: AUTH-BRUTE-001
+    title: SSH or Windows Logon Brute-Force Burst
+    severity: HIGH
+    mitre_tactic: Credential Access
+    mitre_technique: T1110.001
+    description: Detects 5 or more failed authentication attempts from the same source IP within 2 minutes across SSH or Windows Event 4625.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.src_ip]
+    threshold:
+      count: 5
+      window_seconds: 120
+      group_by: [host, fields.src_ip]
+    conditions:
+      - field: event_type
+        op: in
+        value: [ssh_auth_failure, win_auth_failure]
+
+  - id: PERSIST-001
+    title: Unauthorized Persistence File Modification
+    severity: HIGH
+    mitre_tactic: Persistence
+    mitre_technique: T1098.004
+    description: Detects modification to SSH authorized_keys, crontab schedules, or systemd unit files used to maintain unauthorized access.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.target_file]
+    conditions:
+      - field: event_type
+        op: eq
+        value: file_integrity
+      - field: raw_log
+        op: contains
+        value: [authorized_keys, /etc/crontab, /etc/cron, systemd/system]

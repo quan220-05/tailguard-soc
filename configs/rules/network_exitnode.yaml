@@ -1,0 +1,47 @@
+rules:
+  - id: NET-CANARY-001
+    title: Canary Decoy Port Intrusion Probe Detected
+    severity: HIGH
+    mitre_tactic: Discovery
+    mitre_technique: T1046
+    description: An internal or external host connected to a decoy Canary port on the Mini PC sensor — high-confidence reconnaissance or lateral movement indicator.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.src_ip, fields.dst_port]
+    conditions:
+      - field: event_type
+        op: eq
+        value: canary_connection
+
+  - id: NET-EXIT-001
+    title: Tailscale Exit Node Suspicious Outbound Egress Port
+    severity: HIGH
+    mitre_tactic: Command and Control
+    mitre_technique: T1571
+    description: A Tailscale peer routing through the Mini PC Exit Node initiated outbound traffic to a high-risk C2, reverse-shell, mining, or cleartext WAN port.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.src_ip, fields.dst_ip, fields.dst_port]
+    conditions:
+      - field: event_type
+        op: eq
+        value: conntrack_egress
+      - field: fields.dst_port
+        op: in
+        value: [23, 445, 1337, 3333, 4444, 5555, 6667, 9001]
+
+  - id: NET-SCAN-001
+    title: Rapid Multi-Port Network Scan Burst
+    severity: MEDIUM
+    mitre_tactic: Discovery
+    mitre_technique: T1046
+    description: Detects a single source IP probing 6 or more distinct destination ports within 60 seconds via the Mini PC or Tailscale Exit Node.
+    dedup_window_seconds: 300
+    dedup_fields: [host, fields.src_ip]
+    threshold:
+      count: 6
+      window_seconds: 60
+      group_by: [host, fields.src_ip]
+      distinct_field: fields.dst_port
+    conditions:
+      - field: event_type
+        op: in
+        value: [conntrack_egress, net_probe, canary_connection]
