@@ -29,11 +29,20 @@ def test_linux_log_and_network_parsers() -> None:
     assert listeners[0]["exe"] == "redis-server"
 
     ct = parse_conntrack_line(
-        "ipv4 2 tcp 6 431999 ESTABLISHED src=100.64.0.35 dst=185.220.101.42 sport=54210 dport=4444"
+        "tcp      6 431999 ESTABLISHED src=100.64.0.35 dst=185.220.101.42 sport=54210 dport=4444"
     )
     assert ct is not None
+    assert ct["proto"] == "tcp"
     assert ct["src_ip"] == "100.64.0.35"
     assert ct["dst_port"] == 4444
+    # Exclude NUC's own Tailscale IP
+    assert (
+        parse_conntrack_line(
+            "tcp      6 431999 ESTABLISHED src=100.64.0.10 dst=1.1.1.1 sport=51000 dport=443",
+            exclude_src_ips={"100.64.0.10"},
+        )
+        is None
+    )
     # Private LAN traffic should be ignored by Exit-Node WAN egress monitor
     assert parse_conntrack_line("ipv4 2 tcp src=100.64.0.35 dst=192.168.1.1 sport=54210 dport=80") is None
 

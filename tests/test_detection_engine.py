@@ -112,7 +112,7 @@ def test_network_exitnode_canary_scan_and_bruteforce_rules() -> None:
     assert "NET-CANARY-001" in {m.rule.id for m in engine.evaluate(ev_canary)}
 
     ev_exit = NormalizedEvent(
-        host="nuc",
+        host="laptop-peer -> nuc-exit-node",
         os_type="network",
         source="exitnode_flow",
         event_type="conntrack_egress",
@@ -121,14 +121,34 @@ def test_network_exitnode_canary_scan_and_bruteforce_rules() -> None:
     )
     assert "NET-EXIT-001" in {m.rule.id for m in engine.evaluate(ev_exit)}
 
+    ev_exit_admin = NormalizedEvent(
+        host="laptop-peer -> nuc-exit-node",
+        os_type="network",
+        source="exitnode_flow",
+        event_type="conntrack_egress",
+        raw_log="tcp 6 ESTABLISHED src=100.64.0.35 dst=198.51.100.5 dport=22",
+        fields={"src_ip": "100.64.0.35", "dst_ip": "198.51.100.5", "dst_port": 22},
+    )
+    assert "NET-EXIT-002" in {m.rule.id for m in engine.evaluate(ev_exit_admin)}
+
+    ev_exit_web = NormalizedEvent(
+        host="laptop-peer -> nuc-exit-node",
+        os_type="network",
+        source="exitnode_flow",
+        event_type="conntrack_egress",
+        raw_log="tcp 6 ESTABLISHED src=100.64.0.35 dst=142.250.204.14 dport=443",
+        fields={"src_ip": "100.64.0.35", "dst_ip": "142.250.204.14", "dst_port": 443},
+    )
+    assert "NET-EXIT-003" in {m.rule.id for m in engine.evaluate(ev_exit_web)}
+
     for idx, port in enumerate([21, 22, 80, 443, 8080, 8443], start=1):
         ev_scan = NormalizedEvent(
-            host="nuc",
+            host="laptop-peer -> nuc-exit-node",
             os_type="network",
             source="exitnode_flow",
             event_type="conntrack_egress",
             raw_log=f"probe port {port}",
-            fields={"src_ip": "100.64.0.40", "dst_port": port},
+            fields={"src_ip": "100.64.0.40", "dst_ip": "198.51.100.10", "dst_port": port},
         )
         matched = {m.rule.id for m in engine.evaluate(ev_scan)}
         assert ("NET-SCAN-001" in matched) is (idx >= 6)

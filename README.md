@@ -48,7 +48,9 @@ Sau đó mở trình duyệt tại **`http://127.0.0.1:8080`** *(API Key mặc �
 
 ---
 
-## Triển khai tách 2 máy qua Tailscale (24/7 Production)
+## Triển khai tách 2 máy qua Tailscale & Giám sát Laptop qua Exit Node (24/7 Production)
+
+> **Hướng dẫn chi tiết từng bước (Mini PC + Main PC + Laptop Exit Node + bài test tạo Ticket thực tế)**: xem tại [`docs/TAILSCALE_SETUP_GUIDE.md`](docs/TAILSCALE_SETUP_GUIDE.md).
 
 ### 1. Trên Mini PC Ubuntu (`100.64.0.10` — Intel NUC Exit Node)
 Chỉnh `.env`: `SOC_BIND_HOST=100.64.0.10`, `SOC_CORE_URL=http://100.64.0.10:8080`, `SOC_AUTO_SEED_DEMO=false`, rồi chạy:

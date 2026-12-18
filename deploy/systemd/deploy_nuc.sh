@@ -5,7 +5,13 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/opt/tailguard-soc}"
 PYTHON_BIN="${APP_DIR}/.venv/bin/python"
 
-echo "[1/4] Creating virtualenv and installing TailGuard-SOC package..."
+echo "[1/5] Installing Linux telemetry prerequisites (conntrack, auditd)..."
+if command -v apt-get >/dev/null 2>&1; then
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq python3-venv python3-pip conntrack auditd || true
+fi
+
+echo "[2/5] Creating virtualenv and installing TailGuard-SOC package..."
 mkdir -p "${APP_DIR}"
 python3 -m venv "${APP_DIR}/.venv"
 "${PYTHON_BIN}" -m pip install --upgrade pip setuptools

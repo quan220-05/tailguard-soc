@@ -36,7 +36,9 @@ class LinuxNucSensor:
             excluded_ports=settings.canary_ports,
             init_baseline=init_baseline,
         )
-        self.conntrack_monitor = ConntrackEgressMonitor(host=self.host)
+        self.conntrack_monitor = ConntrackEgressMonitor(
+            host=self.host, self_tailscale_ip=self.tailscale_ip
+        )
         self.fim_monitor = FileIntegrityMonitor(host=self.host)
 
     def _poll_log_file(self, path: Path, parser) -> list[dict[str, Any]]:

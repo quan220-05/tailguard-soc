@@ -19,7 +19,7 @@ rules:
     mitre_technique: T1571
     description: A Tailscale peer routing through the Mini PC Exit Node initiated outbound traffic to a high-risk C2, reverse-shell, mining, or cleartext WAN port.
     dedup_window_seconds: 300
-    dedup_fields: [host, fields.src_ip, fields.dst_ip, fields.dst_port]
+    dedup_fields: [fields.src_ip, fields.dst_ip, fields.dst_port]
     conditions:
       - field: event_type
         op: eq
@@ -28,18 +28,50 @@ rules:
         op: in
         value: [23, 445, 1337, 3333, 4444, 5555, 6667, 9001]
 
+  - id: NET-EXIT-002
+    title: Tailscale Exit Node Sensitive Admin or Database WAN Port
+    severity: MEDIUM
+    mitre_tactic: Command and Control
+    mitre_technique: T1071
+    description: A Tailscale peer routing through the Mini PC Exit Node connected externally to a sensitive remote administration or database port (SSH, RDP, MySQL, PostgreSQL, Redis, MongoDB, Docker).
+    dedup_window_seconds: 600
+    dedup_fields: [fields.src_ip, fields.dst_ip, fields.dst_port]
+    conditions:
+      - field: event_type
+        op: eq
+        value: conntrack_egress
+      - field: fields.dst_port
+        op: in
+        value: [21, 22, 2375, 3306, 3389, 5432, 5900, 6379, 27017]
+
+  - id: NET-EXIT-003
+    title: Tailscale Peer External Internet Session via Exit Node
+    severity: LOW
+    mitre_tactic: Command and Control
+    mitre_technique: T1090.003
+    description: Records active external internet egress routed by a Tailscale peer (such as a laptop or phone) through the Mini PC Exit Node, aggregated per 30-minute session window.
+    dedup_window_seconds: 1800
+    dedup_fields: [fields.src_ip]
+    conditions:
+      - field: event_type
+        op: eq
+        value: conntrack_egress
+      - field: fields.dst_port
+        op: not_in
+        value: [21, 22, 23, 445, 1337, 2375, 3306, 3333, 3389, 4444, 5432, 5555, 5900, 6379, 6667, 9001, 27017]
+
   - id: NET-SCAN-001
     title: Rapid Multi-Port Network Scan Burst
     severity: MEDIUM
     mitre_tactic: Discovery
     mitre_technique: T1046
-    description: Detects a single source IP probing 6 or more distinct destination ports within 60 seconds via the Mini PC or Tailscale Exit Node.
+    description: Detects a single source IP probing 6 or more distinct destination ports on the same target IP within 60 seconds via the Mini PC or Tailscale Exit Node.
     dedup_window_seconds: 300
-    dedup_fields: [host, fields.src_ip]
+    dedup_fields: [fields.src_ip, fields.dst_ip]
     threshold:
       count: 6
       window_seconds: 60
-      group_by: [host, fields.src_ip]
+      group_by: [fields.src_ip, fields.dst_ip]
       distinct_field: fields.dst_port
     conditions:
       - field: event_type

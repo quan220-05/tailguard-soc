@@ -61,7 +61,7 @@ def build_demo_events() -> list[NormalizedEvent]:
         # 4. Tailscale Exit Node Suspicious Reverse-Shell Egress (HIGH)
         NormalizedEvent(
             timestamp=ts,
-            host="nuc-exit-node",
+            host="laptop-peer -> nuc-exit-node",
             os_type="network",
             source="exitnode_flow",
             event_type="conntrack_egress",
@@ -74,6 +74,8 @@ def build_demo_events() -> list[NormalizedEvent]:
                 "dst_ip": "185.220.101.42",
                 "dst_port": 4444,
                 "proto": "tcp",
+                "peer_host": "laptop-peer",
+                "exit_node": "nuc-exit-node",
             },
         ),
         # 5. Repeated Failed sudo Attempts (3 events -> MEDIUM threshold)
